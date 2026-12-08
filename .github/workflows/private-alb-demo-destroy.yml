@@ -12,6 +12,11 @@ on:
         description: "AWS region"
         required: true
         default: "us-east-1"
+  # TEMP (remove before merge): a push run registers this workflow with GitHub so it can be
+  # dispatched from this feature branch via `gh workflow run --ref`. The job-level `if` below
+  # skips the push run, so a push never deploys or destroys anything.
+  push:
+    branches: [feature/private-alb-demo]
 
 # id-token: write is required for the runner to request an OIDC token from GitHub.
 permissions:
@@ -25,6 +30,8 @@ env:
 
 jobs:
   destroy:
+    # TEMP (remove before merge): skip push-triggered runs; only manual dispatch does work.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
