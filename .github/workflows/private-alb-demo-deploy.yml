@@ -177,8 +177,16 @@ jobs:
             sleep 20
           done
           DIRECT_CODE="$(curl -s -o /dev/null -w '%{http_code}' "${INVOKE_URL%/}/get")"
+          # 3) The API key must not reach the backend (httpbin echoes headers back to the viewer).
+          SEEN_KEY="$(curl -s "https://$CF_DOMAIN/headers" | jq -r '.headers["X-Api-Key"] // "absent"')"
           echo "CF_CODE=$CF_CODE"         >> "$GITHUB_ENV"
           echo "DIRECT_CODE=$DIRECT_CODE" >> "$GITHUB_ENV"
+          echo "SEEN_KEY=$SEEN_KEY"       >> "$GITHUB_ENV"
+          echo "X-Api-Key as seen by the backend: $SEEN_KEY (want redacted/absent)"
+          case "$SEEN_KEY" in
+            redacted|absent) ;;
+            *) echo "::error::API key leaks to the backend via /headers"; exit 1 ;;
+          esac
           echo "CloudFront /get -> $CF_CODE (want 200); direct execute-api /get -> $DIRECT_CODE (want 403)"
           [ "$CF_CODE" = "200" ] || { echo "::error::CloudFront path did not return 200"; exit 1; }
           [ "$DIRECT_CODE" = "403" ] || { echo "::warning::Direct execute-api call returned $DIRECT_CODE, expected 403"; }
@@ -196,6 +204,7 @@ jobs:
             echo "| --- | --- |"
             echo "| CloudFront \`/get\` | ${CF_CODE:-n/a} (want 200) |"
             echo "| Direct execute-api \`/get\` (no key) | ${DIRECT_CODE:-n/a} (want 403) |"
+            echo "| \`X-Api-Key\` seen by backend | ${SEEN_KEY:-n/a} (want redacted) |"
             echo "| ALB DNS | \`${ALB_DNS:-?}\` (internal) |"
             echo "| VPC link v2 | \`${VPC_LINK_ID:-?}\` |"
             echo ""

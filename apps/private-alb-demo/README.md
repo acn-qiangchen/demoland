@@ -49,8 +49,11 @@ uri                = "http://${aws_lb.this.dns_name}/{proxy}"
 
 1. **CloudFront → API GW**: every API method has `api_key_required = true`. CloudFront adds the
    key as an origin custom header (`x-api-key`), so a direct call to the public execute-api URL returns
-   **403 Forbidden**. This is a PoC-grade lock: the key is a shared secret, held in Terraform state and
-   the CloudFront config. For production, consider a Lambda authorizer or a WAF rule.
+   **403 Forbidden**. The integrations overwrite `x-api-key` with `redacted` before forwarding.
+   Otherwise httpbin would echo the key back on `/headers`, and anyone could read it and bypass
+   CloudFront. The deploy smoke test asserts this. To rotate the key, bump `keepers.rotation` on
+   `random_password.api_key`. This is a PoC-grade lock: the key is a shared secret, held in Terraform
+   state and the CloudFront config. For production, consider a Lambda authorizer or a WAF rule.
 2. **API GW → ALB**: the ALB is internal, and its SG admits only the VPC link SG.
 3. **ALB → ECS**: the task SG admits only the ALB SG on the app port.
 4. **ECS egress**: there is no route to the internet at all. Tasks reach only the VPC endpoints.

@@ -61,6 +61,16 @@ resource "aws_api_gateway_method" "proxy_any" {
 }
 
 # ---- Integrations: HTTP_PROXY over the VPC link v2 straight to the internal ALB ----
+
+# HTTP_PROXY forwards every request header to the backend, including the x-api-key that CloudFront
+# injects. httpbin echoes headers (/headers, /get, /anything), so without this override any viewer
+# could read the key and then call execute-api directly. Overwrite it with a static value before
+# the request leaves API Gateway. Key validation happens on the method request, which is earlier.
+locals {
+  strip_api_key = {
+    "integration.request.header.x-api-key" = "'redacted'"
+  }
+}
 resource "aws_api_gateway_integration" "root" {
   rest_api_id             = aws_api_gateway_rest_api.this.id
   resource_id             = aws_api_gateway_rest_api.this.root_resource_id
@@ -72,6 +82,8 @@ resource "aws_api_gateway_integration" "root" {
   connection_id           = aws_apigatewayv2_vpc_link.this.id
   integration_target      = aws_lb.this.arn
   passthrough_behavior    = "WHEN_NO_MATCH"
+
+  request_parameters = local.strip_api_key
 }
 
 # ANY /{proxy} -> http://<internal-alb>/{proxy}. Query strings pass through with a proxy integration.
@@ -87,9 +99,9 @@ resource "aws_api_gateway_integration" "proxy" {
   integration_target      = aws_lb.this.arn
   passthrough_behavior    = "WHEN_NO_MATCH"
 
-  request_parameters = {
+  request_parameters = merge(local.strip_api_key, {
     "integration.request.path.proxy" = "method.request.path.proxy"
-  }
+  })
 }
 
 # ---- Deployment + stage ----
@@ -121,6 +133,11 @@ resource "aws_api_gateway_stage" "this" {
 resource "random_password" "api_key" {
   length  = 40
   special = false
+
+  # Bump to rotate the key (CloudFront + API key both follow). v2: rotated after v1 leaked via /headers.
+  keepers = {
+    rotation = "2"
+  }
 }
 
 resource "aws_api_gateway_api_key" "cloudfront" {
