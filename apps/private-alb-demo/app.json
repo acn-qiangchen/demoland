@@ -1,0 +1,14 @@
+{
+  "name": "private-alb-demo",
+  "description": "Private-origin PoC: CloudFront -> API Gateway (REST) -> VPC link v2 -> internal ALB -> ECS Fargate in private subnets (no IGW/NAT). The app is the upstream kong/httpbin image, mirrored into ECR; there is no application source or Dockerfile.",
+  "version": "0.1.0",
+  "maintainer": "qiang-chen",
+  "port": 80,
+  "healthEndpoint": "/status/200",
+  "tags": ["web", "api", "privatelink", "vpc-link", "alb", "cloudfront", "httpbin"],
+  "env": [],
+  "resources": {
+    "requests": { "cpu": "256m", "memory": "512Mi" },
+    "limits":   { "cpu": "256m", "memory": "512Mi" }
+  }
+}
