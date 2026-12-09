@@ -9,6 +9,7 @@ Each subdirectory is an independent demo application.
 | `llm-longrun-demo`  | web            | Token-streaming LLM chat (Spring WebFlux + static frontend).              |
 | `osaga-demo`        | batch          | S3 → EventBridge → Step Functions → ECS Fargate Spring Batch pipeline.    |
 | `ec2-demo`          | infra          | One standalone EC2 instance reachable via SSH + SSM Session Manager.      |
+| `private-alb-demo`  | web            | CloudFront → API GW → VPC link v2 → internal ALB → private ECS (httpbin). |
 
 ## Self-contained per demo
 
